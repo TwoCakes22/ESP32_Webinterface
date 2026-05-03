@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}ESP32 Dashboard{% endblock %}
+
+{% block content %}
+  <section class="hero-panel">
+    <div>
+      <p class="eyebrow">Fleet onboarding</p>
+      <h2>Track serial onboarding, network settings, and MQTT targets in one place.</h2>
+      <p class="hero-copy">
+        Each saved device record keeps the COM port history, static IP target, Raspberry Pi host, and MQTT publish path you can reuse later for local network deployment work.
+      </p>
+    </div>
+    <a class="primary-button" href="{{ url_for('new_device') }}">Onboard a device</a>
+  </section>
+
+  {% if repository_error %}
+    <section class="card warning-card">
+      <h3>Data file issue</h3>
+      <p>{{ repository_error }}</p>
+    </section>
+  {% endif %}
+
+  <section class="card">
+    <div class="section-heading">
+      <h3>Saved devices</h3>
+      <span class="badge">{{ devices|length }} device{% if devices|length != 1 %}s{% endif %}</span>
+    </div>
+
+    {% if devices %}
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Status</th>
+              <th>COM Port</th>
+              <th>Static IP</th>
+              <th>MQTT Topic</th>
+              <th>Raspberry Pi</th>
+              <th>Provisioned</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for device in devices %}
+              <tr>
+                <td>
+                  <strong>{{ device.device_name }}</strong>
+                  <div class="subtle">Client ID: {{ device.mqtt.client_id }}</div>
+                </td>
+                <td>
+                  <span class="status-pill status-{{ device.provisioning_status }}">{{ device.provisioning_status }}</span>
+                  {% if device.last_error %}
+                    <div class="subtle error-text">{{ device.last_error }}</div>
+                  {% endif %}
+                </td>
+                <td>{{ device.serial_port }}</td>
+                <td>{{ device.network.ip_address }}</td>
+                <td>{{ device.mqtt.topic }}</td>
+                <td>{{ device.raspberry_pi.host }}</td>
+                <td>{{ device.provisioned_at }}</td>
+                <td><a class="ghost-button" href="{{ url_for('reprovision_device', device_id=device.device_id) }}">Re-provision</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p>No ESP32 devices have been onboarded yet.</p>
+        <a class="primary-button" href="{{ url_for('new_device') }}">Set up the first device</a>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

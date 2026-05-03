@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+  <section class="card form-card">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Provisioning flow</p>
+        <h2>{{ page_title }}</h2>
+      </div>
+      <button type="button" class="ghost-button" id="refresh-ports">Refresh COM ports</button>
+    </div>
+
+    <form method="post" action="{{ url_for('create_device') }}" class="device-form">
+      {% if editing_device_id %}
+        <input type="hidden" name="editing_device_id" value="{{ editing_device_id }}">
+      {% endif %}
+      <section>
+        <h3>Device identity</h3>
+        <div class="form-grid">
+          <label>
+            <span>Device name</span>
+            <input name="device_name" value="{{ form_data.device_name }}" required>
+            {% if errors.device_name %}<small class="field-error">{{ errors.device_name }}</small>{% endif %}
+          </label>
+
+          <label>
+            <span>COM port</span>
+            <select name="serial_port" id="serial_port" required>
+              <option value="">Select a COM port</option>
+              {% for port in ports %}
+                <option value="{{ port.device }}" {% if form_data.serial_port == port.device %}selected{% endif %}>
+                  {{ port.device }}{% if port.description %} - {{ port.description }}{% endif %}
+                </option>
+              {% endfor %}
+            </select>
+            {% if errors.serial_port %}<small class="field-error">{{ errors.serial_port }}</small>{% endif %}
+          </label>
+        </div>
+      </section>
+
+      <section>
+        <h3>Wi-Fi and static IP</h3>
+        <div class="form-grid">
+          <label>
+            <span>Wi-Fi SSID</span>
+            <input name="wifi_ssid" value="{{ form_data.wifi_ssid }}" required>
+            {% if errors.wifi_ssid %}<small class="field-error">{{ errors.wifi_ssid }}</small>{% endif %}
+          </label>
+
+          <label>
+            <span>Wi-Fi password</span>
+            <input type="password" name="wifi_password" value="{{ form_data.wifi_password }}">
+          </label>
+
+          <label>
+            <span>Static IP</span>
+            <input name="ip_address" value="{{ form_data.ip_address }}" placeholder="192.168.1.40" required>
+            {% if errors.ip_address %}<small class="field-error">{{ errors.ip_address }}</small>{% endif %}
+          </label>
+
+          <label>
+            <span>Subnet mask</span>
+            <input name="subnet_mask" value="{{ form_data.subnet_mask }}" placeholder="255.255.255.0" required>
+            {% if errors.subnet_mask %}<small class="field-error">{{ errors.subnet_mask }}</small>{% endif %}
+          </label>
+
+          <label>
+            <span>Gateway</span>
+            <input name="gateway" value="{{ form_data.gateway }}" placeholder="192.168.1.1" required>
+            {% if errors.gateway %}<small class="field-error">{{ errors.gateway }}</small>{% endif %}
+          </label>
+
+          <label>
+            <span>DNS</span>
+            <input name="dns" value="{{ form_data.dns }}" placeholder="8.8.8.8" required>
+            {% if errors.dns %}<small class="field-error">{{ errors.dns }}</small>{% endif %}
+          </label>
+        </div>
+      </section>
+
+      <section>
+        <h3>MQTT publish endpoint</h3>
+        <div class="form-grid">
+          <label>
+            <span>Broker host</span>
+            <input name="mqtt_broker_host" value="{{ form_data.mqtt_broker_host }}" required>
+            {% if errors.mqtt_broker_host %}<small class="field-error">{{ errors.mqtt_broker_host }}</small>{% endif %}
+          </label>
+
+          <label>
+            <span>Broker port</span>
+            <input name="mqtt_broker_port" value="{{ form_data.mqtt_broker_port }}" required>
+            {% if errors.mqtt_broker_port %}<small class="field-error">{{ errors.mqtt_broker_port }}</small>{% endif %}
+          </label>
+
+          <label>
+            <span>Topic</span>
+            <input name="mqtt_topic" value="{{ form_data.mqtt_topic }}" required>
+            {% if errors.mqtt_topic %}<small class="field-error">{{ errors.mqtt_topic }}</small>{% endif %}
+          </label>
+
+          <label>
+            <span>Client ID</span>
+            <input name="mqtt_client_id" value="{{ form_data.mqtt_client_id }}" placeholder="Defaults to device name">
+          </label>
+
+          <label>
+            <span>QoS</span>
+            <select name="mqtt_qos">
+              {% for qos in ["0", "1", "2"] %}
+                <option value="{{ qos }}" {% if form_data.mqtt_qos == qos %}selected{% endif %}>{{ qos }}</option>
+              {% endfor %}
+            </select>
+            {% if errors.mqtt_qos %}<small class="field-error">{{ errors.mqtt_qos }}</small>{% endif %}
+          </label>
+
+          <label>
+            <span>Direction</span>
+            <input value="publish" disabled>
+          </label>
+        </div>
+      </section>
+
+      <section>
+        <h3>Raspberry Pi target</h3>
+        <div class="form-grid">
+          <label>
+            <span>Host or IP</span>
+            <input name="raspberry_pi_host" value="{{ form_data.raspberry_pi_host }}" required>
+            {% if errors.raspberry_pi_host %}<small class="field-error">{{ errors.raspberry_pi_host }}</small>{% endif %}
+          </label>
+
+          <label>
+            <span>Label</span>
+            <input name="raspberry_pi_label" value="{{ form_data.raspberry_pi_label }}" placeholder="Optional note">
+          </label>
+        </div>
+      </section>
+
+      <div class="form-actions">
+        <a class="ghost-button" href="{{ url_for('dashboard') }}">Cancel</a>
+        <button type="submit" class="primary-button">{{ submit_label }}</button>
+      </div>
+    </form>
+  </section>
+
+  <script>
+    async function refreshPorts() {
+      const response = await fetch("{{ url_for('api_ports') }}");
+      const data = await response.json();
+      const select = document.getElementById("serial_port");
+      const previousValue = select.value;
+
+      select.innerHTML = '<option value="">Select a COM port</option>';
+      data.ports.forEach((port) => {
+        const option = document.createElement("option");
+        option.value = port.device;
+        option.textContent = port.description ? `${port.device} - ${port.description}` : port.device;
+        if (port.device === previousValue) {
+          option.selected = true;
+        }
+        select.appendChild(option);
+      });
+    }
+
+    document.getElementById("refresh-ports").addEventListener("click", refreshPorts);
+  </script>
+{% endblock %}

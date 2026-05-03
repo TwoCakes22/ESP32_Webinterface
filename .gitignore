@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+
+flask.out.log
+flask.err.log
+
+data/devices.json
