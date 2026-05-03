@@ -8,7 +8,7 @@ Browser-based Flask app for onboarding ESP32 devices over serial, storing static
 - Onboard an ESP32 by sending a JSON payload over serial
 - Store Wi-Fi, static IP, MQTT publish, and Raspberry Pi host details
 - View saved device records in a dashboard
-- Expose `/api/ports` and `/api/devices` for later expansion.
+- Expose `/api/ports` and `/api/devices` for later expansion
 
 ## Run locally
 
